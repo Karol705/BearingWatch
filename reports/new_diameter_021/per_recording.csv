@@ -1,0 +1,13 @@
+load_hp,recording_id,label,accuracy,windows
+0,209,inner_race,0.03389830508474576,59
+0,222,ball,0.9152542372881356,59
+0,234,outer_race,0.0,59
+1,210,inner_race,0.05084745762711865,59
+1,223,ball,0.0,59
+1,235,outer_race,0.0,59
+2,211,inner_race,0.0,59
+2,224,ball,0.0,59
+2,236,outer_race,0.0,59
+3,212,inner_race,0.01694915254237288,59
+3,225,ball,0.0,59
+3,237,outer_race,0.0,59

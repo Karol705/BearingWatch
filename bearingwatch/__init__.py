@@ -1,0 +1,1 @@
+"""Wspólne funkcje projektu BearingWatch."""

@@ -1,0 +1,59 @@
+# Python and local environments
+.venv/
+venv/
+.venv-check/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Raw data: download from the original source
+data/raw/*
+!data/raw/.gitkeep
+
+# Keep the selected feature table used for training and development evaluation.
+data/processed/*
+!data/processed/.gitkeep
+!data/processed/features_with_envelope.csv
+!data/processed/features_base.csv
+
+# Models are regenerated from the retained feature table.
+models/*
+!models/.gitkeep
+
+# Keep numerical results of selected experiments; ignore ad hoc outputs.
+reports/*
+!reports/.gitkeep
+!reports/all_sizes_by_load/
+!reports/new_diameter_021/
+!reports/diameter_generalization/
+!reports/envelope_ablation/
+
+reports/all_sizes_by_load/*
+!reports/all_sizes_by_load/*.csv
+reports/new_diameter_021/*
+!reports/new_diameter_021/*.csv
+reports/diameter_generalization/*
+!reports/diameter_generalization/*.csv
+reports/envelope_ablation/*
+!reports/envelope_ablation/*.csv
+
+# Interrupted downloads
+*.download
+*.part

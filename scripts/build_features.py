@@ -1,0 +1,133 @@
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy.io import loadmat
+from scipy.signal import resample_poly
+
+from scripts.explore_data import calculate_window_features
+
+
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+WINDOW_SIZE = 2048
+SAMPLE_RATE = 12_000
+
+RECORDINGS = [
+    {
+        "id": 97, "load_hp": 0, "label": "normal",
+        "signal_key": "X097_DE_time", "source_fs": 48_000,
+    },
+    {
+        "id": 98, "load_hp": 1, "label": "normal",
+        "signal_key": "X098_DE_time", "source_fs": 48_000,
+    },
+    {
+        "id": 105, "load_hp": 0, "label": "inner_race",
+        "signal_key": "X105_DE_time", "source_fs": 12_000,
+    },
+    {
+        "id": 106, "load_hp": 1, "label": "inner_race",
+        "signal_key": "X106_DE_time", "source_fs": 12_000,
+    },
+    {
+        "id": 118, "load_hp": 0, "label": "ball",
+        "signal_key": "X118_DE_time", "source_fs": 12_000,
+    },
+    {
+        "id": 119, "load_hp": 1, "label": "ball",
+        "signal_key": "X119_DE_time", "source_fs": 12_000,
+    },
+    {
+        "id": 130, "load_hp": 0, "label": "outer_race",
+        "signal_key": "X130_DE_time", "source_fs": 12_000,
+    },
+    {
+        "id": 131, "load_hp": 1, "label": "outer_race",
+        "signal_key": "X131_DE_time", "source_fs": 12_000,
+    },
+        {
+        "id": 99, "load_hp": 2, "label": "normal",
+        "signal_key": "X099_DE_time", "source_fs": 48_000,
+    },
+    {
+        "id": 107, "load_hp": 2, "label": "inner_race",
+        "signal_key": "X107_DE_time", "source_fs": 12_000,
+    },
+    {
+        "id": 120, "load_hp": 2, "label": "ball",
+        "signal_key": "X120_DE_time", "source_fs": 12_000,
+    },
+    {
+        "id": 132, "load_hp": 2, "label": "outer_race",
+        "signal_key": "X132_DE_time", "source_fs": 12_000,
+    },
+]
+
+def main():
+    rows = []
+
+    for recording in RECORDINGS:
+        recording_id = recording["id"]
+        path = PROJECT_DIR / "data/raw" / f"{recording_id}.mat"
+
+        data = loadmat(path)
+        signal = data[recording["signal_key"]].ravel().astype(float)
+
+        source_fs = recording["source_fs"]
+        duration_before = len(signal) / source_fs
+
+        if source_fs == 48_000:
+            signal = resample_poly(signal, up=1, down=4)
+        elif source_fs != SAMPLE_RATE:
+            raise ValueError(f"Nieobsługiwane próbkowanie: {source_fs}")
+
+        duration_after = len(signal) / SAMPLE_RATE
+
+        print(
+            f"{recording_id}: {source_fs} → {SAMPLE_RATE} Hz | "
+            f"czas przed={duration_before:.4f} s, "
+            f"po={duration_after:.4f} s"
+        )
+
+        rms_values, crest_values, kurtosis_values = (
+            calculate_window_features(signal, WINDOW_SIZE)
+        )
+
+        for window_id, (rms, crest, kurt) in enumerate(
+            zip(rms_values, crest_values, kurtosis_values)
+        ):
+            rows.append({
+                "recording_id": recording_id,
+                "load_hp": recording["load_hp"],
+                "window_id": window_id,
+                "start_s": window_id * WINDOW_SIZE / SAMPLE_RATE,
+                "rms": rms,
+                "crest_factor": crest,
+                "kurtosis": kurt,
+                "label": recording["label"],
+                "source_fs": source_fs,
+                "sample_rate_hz": SAMPLE_RATE,
+            })
+
+    df = pd.DataFrame(rows)
+
+    feature_columns = ["rms", "crest_factor", "kurtosis"]
+
+    if not np.isfinite(df[feature_columns].to_numpy()).all():
+        raise ValueError("Cechy zawierają NaN lub nieskończoność.")
+
+    if df.duplicated(["recording_id", "window_id"]).any():
+        raise ValueError("W tabeli powtarzają się identyfikatory okien.")
+
+    output = PROJECT_DIR / "data/processed/features.csv"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(output, index=False)
+
+    print(df.head().to_string(index=False))
+    print("\nLiczba okien dla każdego nagrania:")
+    print(df.groupby(["recording_id", "label", "load_hp"]).size())
+    print(f"\nZapisano {len(df)} wierszy do: {output}")
+
+
+if __name__ == "__main__":
+    main()
