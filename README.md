@@ -12,12 +12,12 @@ The selected model is a Random Forest with 300 trees, maximum depth 4, and nine 
 
 The dataset contains 40 recordings and 2,331 non-overlapping windows. Each fold trains on 30 recordings from three loads and evaluates on 10 recordings from the remaining load. Fault sizes 0.007, 0.014 and 0.021 inches are represented in both parts of every fold. Entire recordings stay together.
 
-| Held-out load | Accuracy | Macro-F1 | Windows |
-|---|---:|---:|---:|
-| 0 HP | 0.9482 | 0.9588 | 560 |
-| 1 HP | 1.0000 | 1.0000 | 590 |
-| 2 HP | 0.9153 | 0.9282 | 590 |
-| 3 HP | 0.8646 | 0.8832 | 591 |
+| **Held-out load** | **Accuracy** | **Macro-F1** | **Windows** |
+| ----------------- | ------------ | ------------ | ----------- |
+| 0 HP              | 0.9482       | 0.9588       | 560         |
+| 1 HP              | 1.0000       | 1.0000       | 590         |
+| 2 HP              | 0.9153       | 0.9282       | 590         |
+| 3 HP              | 0.8646       | 0.8832       | 591         |
 
 **Mean fold macro-F1: 0.9426. Worst fold macro-F1: 0.8832.** The mean gives each load equal weight. These are development results: these conditions were inspected during project development, not an untouched final test.
 
@@ -29,11 +29,11 @@ A model trained on normal recordings and faults of 0.007 and 0.014 inches achiev
 
 Subsequent leave-one-size-out experiments were developmental because all three sizes had then been inspected:
 
-| Held-out size | Baseline macro-F1 | Baseline + envelope | Envelope only |
-|---|---:|---:|---:|
-| 0.007 inches | 0.8919 | 0.5273 | 0.4922 |
-| 0.014 inches | 0.1599 | 0.1645 | 0.1837 |
-| 0.021 inches | 0.0642 | 0.0481 | 0.1437 |
+| **Held-out size** | **Baseline macro-F1** | **Baseline + envelope** | **Envelope only** |
+| ----------------- | --------------------- | ----------------------- | ----------------- |
+| 0.007 inches      | 0.8919                | 0.5273                  | 0.4922            |
+| 0.014 inches      | 0.1599                | 0.1645                  | 0.1837            |
+| 0.021 inches      | 0.0642                | 0.0481                  | 0.1437            |
 
 The tested envelope-band features did not provide reliable generalization across fault sizes. They are retained as an experiment; the demo model uses only the nine baseline features.
 
@@ -51,11 +51,18 @@ The demo reports the most frequent window class and its share. **Window share is
 
 ## Environment
 
-The author ran the application with **Python 3.13.5** and the package versions pinned in `requirements.txt`. Those versions record the working environment reported during development. A clean-environment installation remains a release check; cross-platform compatibility has not been established.
+Development used **Python 3.13.5** on Windows and the package versions pinned in `requirements.txt`. Installation and a prediction check were confirmed in a separate virtual environment on the author’s machine. Cross-platform compatibility has not been established.
 
 ## Quick start
 
-Run commands from the repository root. The following commands target Windows PowerShell.
+Clone the repository first:
+
+```powershell
+git clone https://github.com/Karol705/BearingWatch.git
+cd BearingWatch
+```
+
+Run the remaining commands from this directory. The following commands target Windows PowerShell.
 
 ```powershell
 python -m venv .venv
@@ -65,7 +72,7 @@ python -m pip install -r requirements.txt
 
 On macOS/Linux, activate with `source .venv/bin/activate` instead.
 
-The demo uses a model regenerated from the retained feature table. Raw recordings are downloaded separately from the original source.
+The demo model is generated locally. The steps below download raw recordings, build the feature table, and train the model.
 
 ### 1. Download the 40 selected recordings
 
@@ -165,22 +172,20 @@ Use the verified source sample rate and the exact signal key. Some MATLAB files 
 
 ## Repository structure
 
-| Path | Purpose |
-|---|---|
-| `bearingwatch/config.py` | Class labels and feature names |
-| `bearingwatch/data.py` | Signal loading and resampling |
-| `bearingwatch/features.py` | Time and frequency feature calculations |
-| `bearingwatch/inference.py` | Window-level feature tables |
-| `bearingwatch/plots.py` | Signal and prediction plots |
-| `scripts/` | Training, evaluation, and exploratory entry points |
-| `app.py` | Streamlit demo |
-| `pages/1_Walidacje.py` | Saved validation results |
-| `data/recordings.csv` | Original 28-recording development catalog; not a full 40-recording catalog |
-| `data/recordings_all.csv` | Complete 40-recording catalog generated from raw files |
-| `data/processed/features_base.csv` | Nine baseline features for all 40 recordings |
-| `data/processed/features_with_envelope.csv` | Historical table for envelope experiments |
-| `reports/` | Selected numerical experiment results |
-| `models/` | Locally generated model artifacts |
+| **Path**                                    | **Purpose**                                                                |
+| ------------------------------------------- | -------------------------------------------------------------------------- |
+| `bearingwatch/config.py`                    | Class labels and feature names                                             |
+| `bearingwatch/data.py`                      | Signal loading and resampling                                              |
+| `bearingwatch/features.py`                  | Time and frequency feature calculations                                    |
+| `bearingwatch/inference.py`                 | Window-level feature tables                                                |
+| `bearingwatch/plots.py`                     | Signal and prediction plots                                                |
+| `scripts/`                                  | Training, evaluation, and exploratory entry points                         |
+| `app.py`                                    | Streamlit demo                                                             |
+| `pages/1_Walidacje.py`                      | Saved validation results                                                   |
+| `data/recordings_all.csv`                   | Complete 40-recording catalog generated from raw files                     |
+| `data/processed/features_base.csv`          | Nine baseline features for all 40 recordings                               |
+| `reports/`                                  | Selected numerical experiment results                                      |
+| `models/`                                   | Locally generated model artifacts                                          |
 
 Older scripts document the experimental progression and may require intermediate files not included in the repository. The main pipeline is raw recordings → `build_base_dataset` → `evaluate_all_sizes_by_load` / `train_demo_model` → Streamlit. Do not assume every historical script is a standalone pipeline.
 
@@ -193,18 +198,18 @@ Source: [CWRU Bearing Data Center](https://engineering.case.edu/bearingdatacente
 
 All selected signals use the drive-end channel. Outer-race faults use the 6 o'clock position. The selected normal recordings use a source rate of 48 kHz; selected fault recordings use 12 kHz.
 
-| Class / fault size | 0 HP | 1 HP | 2 HP | 3 HP |
-|---|---:|---:|---:|---:|
-| Normal | 97 | 98 | 99 | 100 |
-| Inner race / 0.007 | 105 | 106 | 107 | 108 |
-| Ball / 0.007 | 118 | 119 | 120 | 121 |
-| Outer race / 0.007 | 130 | 131 | 132 | 133 |
-| Inner race / 0.014 | 169 | 170 | 171 | 172 |
-| Ball / 0.014 | 185 | 186 | 187 | 188 |
-| Outer race / 0.014 | 197 | 198 | 199 | 200 |
-| Inner race / 0.021 | 209 | 210 | 211 | 212 |
-| Ball / 0.021 | 222 | 223 | 224 | 225 |
-| Outer race / 0.021 | 234 | 235 | 236 | 237 |
+| **Class / fault size** | **0 HP** | **1 HP** | **2 HP** | **3 HP** |
+| ---------------------- | -------- | -------- | -------- | -------- |
+| Normal                 | 97       | 98       | 99       | 100      |
+| Inner race / 0.007     | 105      | 106      | 107      | 108      |
+| Ball / 0.007           | 118      | 119      | 120      | 121      |
+| Outer race / 0.007     | 130      | 131      | 132      | 133      |
+| Inner race / 0.014     | 169      | 170      | 171      | 172      |
+| Ball / 0.014           | 185      | 186      | 187      | 188      |
+| Outer race / 0.014     | 197      | 198      | 199      | 200      |
+| Inner race / 0.021     | 209      | 210      | 211      | 212      |
+| Ball / 0.021           | 222      | 223      | 224      | 225      |
+| Outer race / 0.021     | 234      | 235      | 236      | 237      |
 
 Raw source recordings are not bundled. The retained feature table is derived from these recordings.
 
@@ -219,8 +224,8 @@ Raw source recordings are not bundled. The retained feature table is derived fro
 - The classifier always selects one of its known classes; it has no validated unknown-fault rejection mechanism.
 - No remaining-life estimation, industrial reliability claim, or neural-network benchmark is provided.
 
-## Next release checks
+## Verification status
 
-- Verify installation in a clean Python 3.13.5 environment.
-- Confirm that the consolidated raw-to-feature pipeline reproduces 2,331 windows and the reported metrics on the original recordings.
-- Add screenshots and verify the README instructions from a fresh checkout.
+The author confirmed that the consolidated raw-to-feature build produces 40 recordings and 2,331 windows and that the load evaluation reproduces the reported metrics. Installation and a prediction check were also confirmed in a separate virtual environment on the same Windows machine.
+
+A complete download-to-application run from a fresh clone has not yet been confirmed. The historical experimental scripts may still require intermediate files; the supported main workflow is documented above.
