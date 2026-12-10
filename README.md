@@ -4,6 +4,19 @@ Bearing fault classification from vibration signals, with a Streamlit demo and a
 
 The project uses the CWRU Bearing Data Center dataset to classify each signal window as **normal**, **ball fault**, **inner-race fault**, or **outer-race fault**. It compares generalization across motor loads and fault sizes, including failed experiments. It does not predict defect size, time to failure, or remaining useful life.
 
+## Application preview
+
+### Recording analysis
+Predictions on a training recording, shown to demonstrate the application.
+The share of agreeing windows is not a probability of a correct diagnosis.
+
+![BearingWatch demo](docs/images/demo.webp)
+
+### Validation results
+Saved results from leave-one-load-out development evaluation.
+
+![BearingWatch validation](docs/images/validation.webp)
+
 ## Results
 
 The selected model is a Random Forest with 300 trees, maximum depth 4, and nine time-domain and spectral features.
