@@ -10,12 +10,12 @@ The project uses the CWRU Bearing Data Center dataset to classify each signal wi
 Predictions on a training recording, shown to demonstrate the application.
 The share of agreeing windows is not a probability of a correct diagnosis.
 
-![BearingWatch demo](docs/images/demo.webp)
+![BearingWatch demo](docs/images/demo.png)
 
 ### Validation results
 Saved results from leave-one-load-out development evaluation.
 
-![BearingWatch validation](docs/images/validation.webp)
+![BearingWatch validation](docs/images/validation.png)
 
 ## Results
 

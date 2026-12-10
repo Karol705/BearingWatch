@@ -11,7 +11,6 @@ from bearingwatch.data import load_signal
 from bearingwatch.inference import extract_features
 from bearingwatch.plots import plot_predictions
 
-
 PROJECT_DIR = Path(__file__).resolve().parent
 
 st.set_page_config(
@@ -21,12 +20,12 @@ st.set_page_config(
 )
 
 st.title("BearingWatch")
-st.write("Rozpoznawanie stanu łożyska na podstawie sygnału drgań.")
+st.write("Bearing fault classification from vibration signals.")
 
 model_path = PROJECT_DIR / "models/random_forest_demo_v1.joblib"
 
 if not model_path.is_file():
-    st.error("Brakuje modelu random_forest_demo_v1.joblib.")
+    st.error("Model random_forest_demo_v1.joblib is missing.")
     st.stop()
 
 artifact = joblib.load(model_path)
@@ -37,7 +36,7 @@ if (
     or artifact["window_size"] != 2048
     or artifact["window_step"] != 2048
 ):
-    st.error("Ta wersja aplikacji wymaga okien 2048 próbek i 12 kHz.")
+    st.error("This app requires 2,048-sample windows at 12 kHz.")
     st.stop()
 
 # Pokazujemy dostępne nagrania z zestawu treningowego.
@@ -48,14 +47,14 @@ recording_ids = [
 ]
 
 if not recording_ids:
-    st.error("Nie znaleziono nagrań demonstracyjnych w data/raw.")
+    st.error("No demo recordings found in data/raw.")
     st.stop()
 
 with st.sidebar:
-    st.header("Nagranie")
+    st.header("Recording")
 
     recording_id = st.selectbox(
-        "Wybierz plik",
+        "Select a recording",
         recording_ids,
         format_func=lambda value: f"{value}.mat",
     )
@@ -64,15 +63,13 @@ with st.sidebar:
     source_fs = 48_000 if recording_id in {97, 98, 99, 100} else 12_000
     signal_key = f"X{recording_id:03d}_DE_time"
 
-    st.write(f"Kanał: `{signal_key}`")
-    st.write(f"Próbkowanie źródłowe: {source_fs:,} Hz")
+    st.write(f"Channel: `{signal_key}`")
+    st.write(f"Source sample rate: {source_fs:,} Hz")
 
-    analyze = st.button("Analizuj nagranie", type="primary")
+    analyze = st.button("Analyze recording", type="primary")
 
 st.info(
-    "Przykłady pochodzą ze zbioru treningowego. "
-    "Ten widok demonstruje działanie aplikacji, "
-    "a nie niezależny test skuteczności."
+    "These recordings were used for training. This page demonstrates the application; it is not an independent performance evaluation."
 )
 
 if analyze:
@@ -80,7 +77,7 @@ if analyze:
     st.session_state.pop("analysis", None)
 
     try:
-        with st.spinner("Analizuję sygnał…"):
+        with st.spinner("Analyzing signal…"):
             path = PROJECT_DIR / "data/raw" / f"{recording_id}.mat"
 
             signal = load_signal(
@@ -99,7 +96,7 @@ if analyze:
             X = table[artifact["features"]]
 
             if not np.isfinite(X.to_numpy(dtype=float)).all():
-                raise ValueError("Obliczone cechy zawierają NaN lub inf.")
+                raise ValueError("Computed features contain NaN or infinity.")
 
             table["prediction"] = model.predict(X)
 
@@ -120,7 +117,7 @@ if analyze:
             }
 
     except (ValueError, OSError, KeyError) as error:
-        st.error(f"Nie udało się przeanalizować nagrania: {error}")
+        st.error(f"Could not analyze recording: {error}")
 
 result = st.session_state.get("analysis")
 
@@ -128,74 +125,65 @@ result = st.session_state.get("analysis")
 if result is not None and result["recording_id"] == recording_id:
     table = result["table"]
 
-    counts = (
-        table["prediction"]
-        .value_counts()
-        .reindex(model.classes_, fill_value=0)
-    )
+    counts = table["prediction"].value_counts().reindex(model.classes_, fill_value=0)
 
     winners = counts[counts == counts.max()].index.tolist()
 
     if len(winners) == 1:
         st.subheader(CLASS_NAMES[winners[0]])
     else:
-        st.subheader("Remis między klasami")
+        st.subheader("Tie between classes")
         st.write(", ".join(CLASS_NAMES[label] for label in winners))
 
     col1, col2, col3 = st.columns(3)
-    col1.metric("Czas nagrania", f"{result['duration_s']:.2f} s")
-    col2.metric("Pełne okna", len(table))
+    col1.metric("Recording duration", f"{result['duration_s']:.2f} s")
+    col2.metric("Complete windows", len(table))
     col3.metric(
-        "Największy udział jednej klasy",
+        "Largest class share",
         f"{100 * counts.max() / len(table):.1f}%",
     )
 
     st.caption(
-        "Udział okien opisuje zgodność przewidywań. "
-        "Nie jest prawdopodobieństwem poprawnej diagnozy."
+        "Window share measures agreement between predictions. It is not a probability of a correct diagnosis."
     )
 
-    st.image(result["image"], width="stretch")
+    st.image(result["image"], width=1500)
 
-    summary = pd.DataFrame({
-        "Klasa": [CLASS_NAMES[label] for label in counts.index],
-        "Liczba okien": counts.to_numpy(),
-        "Udział [%]": (100 * counts / len(table)).to_numpy(),
-    })
+    summary = pd.DataFrame(
+        {
+            "Class": [CLASS_NAMES[label] for label in counts.index],
+            "Windows": counts.to_numpy(),
+            "Share [%]": (100 * counts / len(table)).to_numpy(),
+        }
+    )
 
     st.dataframe(
         summary.round(2),
         hide_index=True,
     )
 
-    with st.expander("Predykcje poszczególnych okien"):
+    with st.expander("Window-level predictions"):
         st.dataframe(
             table[["window_id", "start_s", "end_s", "prediction"]],
             hide_index=True,
         )
 
     st.download_button(
-        "Pobierz predykcje CSV",
+        "Download predictions as CSV",
         data=table.to_csv(index=False).encode("utf-8"),
         file_name=f"{recording_id}_predictions.csv",
         mime="text/csv",
     )
 else:
-    st.write("Wybierz nagranie i kliknij „Analizuj nagranie”.")
+    st.write("Select a recording and click “Analyze recording”.")
 
-with st.expander("Jak ocenialiśmy model?"):
+with st.expander("How was the model evaluated?"):
     st.write(
-        "W czterech podziałach trenowaliśmy osobne modele na trzech "
-        "obciążeniach i ocenialiśmy je na czwartym. "
-        "W każdym podziale rozmiary defektów były reprezentowane "
-        "zarówno w treningu, jak i walidacji."
+        "In four folds, separate models were trained on three motor loads and evaluated on the remaining load. Fault sizes were represented in both training and validation in every fold."
     )
     st.write(
-        "Średnie macro-F1: 0,9426. Najgorsze macro-F1: 0,8832. "
-        "Są to wyniki wcześniejszej walidacji, nie bieżącej demonstracji."
+        "Mean macro-F1: 0.9426. Worst macro-F1: 0.8832. These are previous validation results, not scores from this demonstration."
     )
     st.write(
-        "Eksperymenty z niewidzianymi rozmiarami defektu wykazały "
-        "znacznie słabsze wyniki. Nie ocenialiśmy przenoszenia "
-        "modelu na inne maszyny."
+        "Experiments on unseen fault sizes showed substantially weaker performance. Generalization to other machines has not been evaluated."
     )
